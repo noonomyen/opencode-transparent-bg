@@ -6,11 +6,30 @@ and dialog surfaces keep their theme colors. No OpenCode source changes are need
 
 ## Installation
 
-Add the plugin to your existing `plugins` array in `opencode.jsonc`:
+Add the plugin to the `plugins` array in `~/.config/opencode/cli.json`:
 
 ```jsonc
 {
+  "$schema": "https://opencode.ai/v2/cli.json",
   "plugins": ["github:noonomyen/opencode-transparent-bg"]
+}
+```
+
+### Options
+
+You can preserve specific renderable IDs by passing an options object instead of
+a plain string:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "github:noonomyen/opencode-transparent-bg",
+      "options": {
+        "preserveIds": ["custom-panel"]
+      }
+    }
+  ]
 }
 ```
 
@@ -18,17 +37,19 @@ Add the plugin to your existing `plugins` array in `opencode.jsonc`:
 
 ```mermaid
 flowchart TD
-  A[Active theme colors] --> B[Plugin hooks each draw]
-  B --> C{Surface}
-  C -->|Main UI, autocomplete or diff context| D[Clear background to RGBA 0,0,0,0]
-  D --> E[Terminal default background]
-  E --> F[Your terminal transparency]
-  C -->|Dialog or changed lines| G[Keep theme background]
-  C -->|Modal dimmer| H[Skip black fill before blending]
+  A[Frame callback before native paint] --> B[Suppress modal dimmer fills]
+  B --> C[NativeScene paints UI]
+  C --> D[Post-process framebuffer]
+  D --> E{Region}
+  E -->|Main UI, tab/footer bars, autocomplete or diff context| F[Clear background to RGBA 0,0,0,0]
+  F --> G[Terminal default background]
+  G --> H[Your terminal transparency]
+  E -->|Dialogs, overlays or changed diff lines| I[Keep theme background]
 ```
 
-The plugin follows native clipping and opacity, and restores its hooks on unload.
+The plugin follows native ancestor clipping (`ScrollBoxRenderable` viewports and
+`overflow` bounds) and opacity, and restores its callbacks and background on unload.
 Transparency strength is controlled by your terminal.
 
-Tested with OpenCode V2 `2.0.22` and OpenTUI `0.5.14`; renderer internals can change
+Tested with OpenCode V2 `2.4.3` and OpenTUI `0.9.12`; renderer internals can change
 between versions.

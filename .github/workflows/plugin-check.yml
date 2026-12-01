@@ -1,0 +1,41 @@
+name: Plugin Compatibility Check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install peer types and run typecheck
+        run: |
+          bun add --no-save @opencode/plugin@latest @opentui/core@latest @opentui/solid@latest typescript@latest
+          bun run typecheck
+
+  docker-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker test image with latest opencode
+        run: docker build --no-cache -t opencode-transparent-bg-test .
+
+      - name: Run plugin load test
+        run: docker run --rm opencode-transparent-bg-test
